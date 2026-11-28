@@ -79,6 +79,20 @@ internal fun MediaryScoutSearchPanel(
     val busy = searchState == UiState.Loading || acquireState == UiState.Loading
     val focus = LocalFocusManager.current
 
+    fun submitSearch(aniList: Boolean) {
+        if (busy || query.isBlank()) return
+        focus.clearFocus()
+        val provider = "anilist".takeIf { aniList }
+        searchedSource = provider ?: "tmdb"
+        onSearch(query, type.apiValue.takeUnless { aniList }, provider)
+    }
+
+    fun selectSource(aniList: Boolean) {
+        if (useAniList == aniList) return
+        useAniList = aniList
+        if (query.isBlank()) searchedSource = null else submitSearch(aniList)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -95,17 +109,13 @@ internal fun MediaryScoutSearchPanel(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = {
-                        focus.clearFocus()
-                        searchedSource = source
-                        onSearch(query, type.apiValue.takeUnless { useAniList }, source.takeIf { useAniList })
-                    }, enabled = !busy && query.isNotBlank()) {
+                    Button(onClick = { submitSearch(useAniList) }, enabled = !busy && query.isNotBlank()) {
                         Text(stringResource(R.string.mediary_search_submit))
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = !useAniList, onClick = { useAniList = false }, enabled = !busy, label = { Text("TMDB") })
-                    FilterChip(selected = useAniList, onClick = { useAniList = true }, enabled = !busy, label = { Text("AniList") })
+                    FilterChip(selected = !useAniList, onClick = { selectSource(false) }, enabled = !busy, label = { Text("TMDB") })
+                    FilterChip(selected = useAniList, onClick = { selectSource(true) }, enabled = !busy, label = { Text("AniList") })
                 }
                 if (!useAniList) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AcquireType.entries.forEach { option ->
