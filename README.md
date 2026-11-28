@@ -200,6 +200,13 @@ The Android app is built with **Kotlin** and **Jetpack Compose** for **Android 8
 
 ### Install from F-Droid
 
+### Repository APK updates
+
+[Download the signed Homelab APK](https://raw.githubusercontent.com/QFgood/homelab-o0521/homelab-apks/Homelab.apk).
+The standalone build checks `homelab-apks/update.json` under **Settings → Check for updates**. The manifest identifies the exact APK by its SHA-256, size and Android version code. Android update checks are opt-in when building the standalone APK with `-PenableUpdateCheck=true`.
+
+To publish another update, increment the Android version code, build with the existing standalone signing key, and run `.github/scripts/publish-repository-apk.sh /path/to/Homelab.apk` from the source checkout. The script requires Android Build Tools 36.0.0 and `jq`. It verifies the package and signer before pushing the manifest and APK together to the distribution branch.
+
 Homelab is now available on F-Droid. [Install Homelab from F-Droid](https://f-droid.org/packages/com.homelab.app/) to receive the free-software build and updates through the F-Droid repository.
 
 ### Direct APK Download
