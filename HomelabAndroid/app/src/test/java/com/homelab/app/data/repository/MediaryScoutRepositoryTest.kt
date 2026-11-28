@@ -134,6 +134,39 @@ class MediaryScoutRepositoryTest {
     }
 
     @Test
+    fun `AniList uses its own search source and reserves by AniList identity`() = runTest {
+        val requests = ConcurrentLinkedQueue<Request>()
+        val repository = repository { request ->
+            requests.add(request)
+            if (request.method == "GET") {
+                assertEquals("anilist", request.url.queryParameter("source"))
+                assertEquals(null, request.url.queryParameter("type"))
+                200 to """{"source":"anilist","items":[{"anilistId":42,"title":"Anime","type":"anime",
+                    "posterUrl":"https://example.test/poster.jpg","episodeCount":12,"reserve":true}]}"""
+            } else {
+                val buffer = Buffer()
+                requireNotNull(request.body).writeTo(buffer)
+                assertEquals("""{"anilistId":42,"reserve":true}""", buffer.readUtf8())
+                200 to """{"status":"reserved","message":"Reserved"}"""
+            }
+        }
+        val title = repository.search(instance.id, "Anime", null, "anilist").items.single()
+        assertEquals(listOf("GET"), requests.map { it.method })
+        assertEquals("anilist:42", title.selectionKey)
+        assertEquals(12, title.episodeCount)
+        assertEquals("reserved", repository.acquire(instance.id,
+            MediaryScoutAcquireRequest(anilistId = title.anilistId, reserve = title.reserve)).status)
+        assertEquals(listOf("GET", "POST"), requests.map { it.method })
+    }
+
+    @Test
+    fun `server ignoring AniList source is reported as outdated`() = runTest {
+        val oldServer = repository { 200 to """{"items":[{"tmdbId":42,"title":"Wrong source","type":"tv"}]}""" }
+        val error = runCatching { oldServer.search(instance.id, "Anime", null, "anilist") }.exceptionOrNull()
+        assertEquals(MediaryScoutSearchUnavailable::class.java, error?.javaClass)
+    }
+
+    @Test
     fun `older server missing search returns update error without submitting a task`() = runTest {
         val requests = ConcurrentLinkedQueue<Request>()
         val oldServer = repository { request ->

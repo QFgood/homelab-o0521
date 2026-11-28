@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -60,18 +61,21 @@ private enum class AcquireType(val apiValue: String?, @StringRes val label: Int)
 internal fun MediaryScoutSearchPanel(
     searchState: UiState<MediaryScoutSearchResult>,
     acquireState: UiState<MediaryScoutAcquireResult>,
-    onSearch: (String, String?) -> Unit,
+    onSearch: (String, String?, String?) -> Unit,
     onSubmit: (MediaryScoutCandidate, Int?) -> Unit,
     onFinish: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf(AcquireType.ANY) }
-    var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var selectedType by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var useAniList by rememberSaveable { mutableStateOf(false) }
+    var searchedSource by rememberSaveable { mutableStateOf<String?>(null) }
     var season by rememberSaveable { mutableStateOf("") }
-    val matches = (searchState as? UiState.Success)?.data?.items.orEmpty()
+    val source = if (useAniList) "anilist" else "tmdb"
+    val visibleState = searchState.takeIf { searchedSource == source }
+    val matches = (visibleState as? UiState.Success)?.data?.items.orEmpty()
     val result = (acquireState as? UiState.Success)?.data
-    val selected = matches.firstOrNull { it.tmdbId == selectedId && it.type == selectedType }
+    val selected = matches.firstOrNull { it.selectionKey == selectedKey }
     val busy = searchState == UiState.Loading || acquireState == UiState.Loading
     val focus = LocalFocusManager.current
 
@@ -93,12 +97,17 @@ internal fun MediaryScoutSearchPanel(
                     )
                     Button(onClick = {
                         focus.clearFocus()
-                        onSearch(query, type.apiValue)
+                        searchedSource = source
+                        onSearch(query, type.apiValue.takeUnless { useAniList }, source.takeIf { useAniList })
                     }, enabled = !busy && query.isNotBlank()) {
                         Text(stringResource(R.string.mediary_search_submit))
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = !useAniList, onClick = { useAniList = false }, enabled = !busy, label = { Text("TMDB") })
+                    FilterChip(selected = useAniList, onClick = { useAniList = true }, enabled = !busy, label = { Text("AniList") })
+                }
+                if (!useAniList) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AcquireType.entries.forEach { option ->
                         FilterChip(
                             selected = type == option, onClick = { type = option }, enabled = !busy,
@@ -108,16 +117,15 @@ internal fun MediaryScoutSearchPanel(
                 }
             }
         }
-        when (searchState) {
+        when (visibleState) {
             UiState.Loading -> item { CircularProgressIndicator() }
-            is UiState.Error -> item { Text(searchState.message, color = MaterialTheme.colorScheme.error) }
+            is UiState.Error -> item { Text(visibleState.message, color = MaterialTheme.colorScheme.error) }
             is UiState.Success -> if (matches.isEmpty()) item { Text(stringResource(R.string.mediary_search_empty)) }
             else -> Unit
         }
-        items(matches.distinctBy { it.type to it.tmdbId }, key = { "${it.type}:${it.tmdbId}" }) { candidate ->
+        items(matches.distinctBy { it.selectionKey }, key = { it.selectionKey }) { candidate ->
             CandidateCard(candidate, enabled = !busy) {
-                selectedId = candidate.tmdbId
-                selectedType = candidate.type
+                selectedKey = candidate.selectionKey
                 val numbers = candidate.seasonNumbers
                 season = (numbers.firstOrNull { it == 1 } ?: numbers.firstOrNull() ?: 1).toString()
             }
@@ -129,13 +137,13 @@ internal fun MediaryScoutSearchPanel(
         val seasonValid = selected.type != "tv" || parsedSeason != null &&
             (selected.seasonNumbers.isEmpty() || parsedSeason in selected.seasonNumbers)
         val close = {
-            selectedId = null
-            selectedType = null
+            selectedKey = null
             onFinish()
         }
+        val confirmLabel = if (selected.reserve) R.string.mediary_reserve_confirm else R.string.mediary_acquire_submit
         AlertDialog(
             onDismissRequest = { if (!busy) close() },
-            title = { Text(stringResource(R.string.mediary_acquire_submit)) },
+            title = { Text(stringResource(confirmLabel)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (result != null) Text(result.message) else {
@@ -164,7 +172,7 @@ internal fun MediaryScoutSearchPanel(
                 else Button(
                     onClick = { onSubmit(selected, parsedSeason.takeIf { selected.type == "tv" }) },
                     enabled = !busy && seasonValid
-                ) { Text(stringResource(R.string.mediary_acquire_submit)) }
+                ) { Text(stringResource(confirmLabel)) }
             },
             dismissButton = {
                 if (result == null) TextButton(onClick = close, enabled = !busy) { Text(stringResource(R.string.cancel)) }
@@ -179,10 +187,19 @@ private fun CandidateCard(
     enabled: Boolean = true,
     onAcquire: (() -> Unit)? = null
 ) {
-    val kind = if (candidate.type == "movie") R.string.mediary_scout_movie else R.string.mediary_scout_tv
+    val kind = when (candidate.type) {
+        "movie" -> R.string.mediary_scout_movie
+        "anime" -> R.string.mediary_scout_anime
+        else -> R.string.mediary_scout_tv
+    }
     val original = candidate.originalTitle.takeIf { it.isNotBlank() && it != candidate.title }
     val details = listOfNotNull(original, candidate.year?.toString(), stringResource(kind)).joinToString(" · ")
-    val poster = candidate.posterPath?.takeIf { it.startsWith("/") && !it.startsWith("//") }
+    val poster = if (candidate.anilistId != null) {
+        candidate.posterUrl?.toHttpUrlOrNull()?.takeIf { it.isHttps && it.username.isEmpty() && it.password.isEmpty() }?.toString()
+    } else {
+        candidate.posterPath?.takeIf { it.startsWith("/") && !it.startsWith("//") }
+            ?.let { "https://image.tmdb.org/t/p/w342$it" }
+    }
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val shape = RoundedCornerShape(8.dp)
@@ -194,7 +211,7 @@ private fun CandidateCard(
                 Box(contentAlignment = Alignment.Center) {
                     if (poster != null) {
                         AsyncImage(
-                            model = "https://image.tmdb.org/t/p/w342$poster",
+                            model = poster,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.matchParentSize().clip(shape)
@@ -207,9 +224,12 @@ private fun CandidateCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(candidate.title, style = MaterialTheme.typography.titleMedium)
                 Text(details, style = MaterialTheme.typography.bodySmall)
+                candidate.episodeCount?.let {
+                    Text(stringResource(R.string.mediary_anime_episodes, it), style = MaterialTheme.typography.bodySmall)
+                }
                 if (onAcquire != null) {
                     Button(onClick = onAcquire, enabled = enabled) {
-                        Text(stringResource(R.string.mediary_acquire_action))
+                        Text(stringResource(if (candidate.reserve) R.string.mediary_reserve_action else R.string.mediary_acquire_action))
                     }
                 }
                 if (candidate.overview.isNotBlank()) {

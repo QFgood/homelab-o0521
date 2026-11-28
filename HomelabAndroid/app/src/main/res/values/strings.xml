@@ -2030,6 +2030,9 @@
     <string name="mediary_acquire_hint">Select a title, then confirm acquisition.</string>
     <string name="mediary_acquire_query">Movie or series title</string>
     <string name="mediary_acquire_season">Season</string>
+    <string name="mediary_reserve_action">Reserve</string>
+    <string name="mediary_reserve_confirm">Confirm reservation</string>
+    <string name="mediary_anime_episodes">%1$d episodes</string>
     <string name="mediary_acquire_action">Acquire</string>
     <string name="mediary_acquire_submit">Confirm acquisition</string>
     <string name="mediary_search_submit">Search</string>
