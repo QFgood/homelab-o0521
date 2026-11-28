@@ -24,7 +24,7 @@ data class MediaryScoutDashboardData(
 
 class MediaryScoutApiUnavailable(cause: HttpException) : Exception(cause)
 
-class MediaryScoutSearchUnavailable(cause: Exception) : Exception(cause)
+class MediaryScoutSearchUnavailable(cause: Exception? = null) : Exception(cause)
 
 @Singleton
 class MediaryScoutRepository @Inject constructor(
@@ -67,10 +67,17 @@ class MediaryScoutRepository @Inject constructor(
         MediaryScoutDashboardData(library.await().items, activity.await())
     }
 
-    suspend fun search(instanceId: String, query: String, type: String?): MediaryScoutSearchResult {
+    suspend fun search(instanceId: String, query: String, type: String?, source: String? = null): MediaryScoutSearchResult {
         try {
-            val results = api.search(instanceId, query, type)
-            return MediaryScoutSearchResult(results.items.filter { it.tmdbId > 0 && it.type in setOf("movie", "tv") })
+            val results = api.search(instanceId, query, type, source)
+            if (source == "anilist" && results.source != source) throw MediaryScoutSearchUnavailable()
+            return results.copy(items = results.items.filter {
+                if (source == "anilist") {
+                    (it.anilistId ?: 0) > 0 && it.tmdbId == null && it.type in setOf("anime", "movie")
+                } else {
+                    (it.tmdbId ?: 0) > 0 && it.anilistId == null && it.type in setOf("movie", "tv")
+                }
+            })
         } catch (error: HttpException) {
             if (error.code() == 404) throw MediaryScoutSearchUnavailable(error)
             throw error

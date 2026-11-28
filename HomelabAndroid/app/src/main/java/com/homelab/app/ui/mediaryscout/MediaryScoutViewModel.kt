@@ -54,7 +54,7 @@ class MediaryScoutViewModel @Inject constructor(
         refresh()
     }
 
-    fun search(query: String, type: String?) {
+    fun search(query: String, type: String?, source: String?) {
         val name = query.trim()
         if (name.isBlank() || name.length > 256 ||
             _searchState.value == UiState.Loading || _acquireState.value == UiState.Loading
@@ -63,7 +63,7 @@ class MediaryScoutViewModel @Inject constructor(
         _searchState.value = UiState.Loading
         viewModelScope.launch {
             try {
-                _searchState.value = UiState.Success(repository.search(instanceId, name, type))
+                _searchState.value = UiState.Success(repository.search(instanceId, name, type, source))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -82,10 +82,15 @@ class MediaryScoutViewModel @Inject constructor(
         _acquireState.value = UiState.Loading
         viewModelScope.launch {
             try {
-                val result = repository.acquire(instanceId, MediaryScoutAcquireRequest(
-                    tmdbId = candidate.tmdbId, type = candidate.type,
-                    season = season.takeIf { candidate.type == "tv" }
-                ))
+                val request = if (candidate.anilistId != null) {
+                    MediaryScoutAcquireRequest(anilistId = candidate.anilistId, reserve = candidate.reserve)
+                } else {
+                    MediaryScoutAcquireRequest(
+                        tmdbId = candidate.tmdbId, type = candidate.type,
+                        season = season.takeIf { candidate.type == "tv" }
+                    )
+                }
+                val result = repository.acquire(instanceId, request)
                 _acquireState.value = UiState.Success(result)
                 if (result.status in setOf("requested", "reserved", "already_tracked")) refresh()
             } catch (error: CancellationException) {

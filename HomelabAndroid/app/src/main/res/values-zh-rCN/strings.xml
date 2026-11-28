@@ -2026,6 +2026,9 @@
     <string name="mediary_acquire_hint">请选择正确的影片，再确认获取。</string>
     <string name="mediary_acquire_query">电影或剧集名称</string>
     <string name="mediary_acquire_season">季数</string>
+    <string name="mediary_reserve_action">预定</string>
+    <string name="mediary_reserve_confirm">确认预定</string>
+    <string name="mediary_anime_episodes">共 %1$d 集</string>
     <string name="mediary_acquire_action">获取</string>
     <string name="mediary_acquire_submit">确认获取</string>
     <string name="mediary_search_submit">搜索</string>
