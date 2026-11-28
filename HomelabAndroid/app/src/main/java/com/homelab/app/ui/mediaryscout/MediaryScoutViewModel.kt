@@ -45,6 +45,8 @@ class MediaryScoutViewModel @Inject constructor(
     val searchState = _searchState.asStateFlow()
     private val _acquireState = MutableStateFlow<UiState<MediaryScoutAcquireResult>>(UiState.Idle)
     val acquireState = _acquireState.asStateFlow()
+    private val _patrolState = MutableStateFlow<UiState<Unit>>(UiState.Idle)
+    val patrolState = _patrolState.asStateFlow()
     private var refreshJob: Job? = null
     private var selectionJob: Job? = null
 
@@ -52,7 +54,7 @@ class MediaryScoutViewModel @Inject constructor(
         refresh()
     }
 
-    fun search(query: String, type: String?) {
+    fun search(query: String, type: String?, source: String?) {
         val name = query.trim()
         if (name.isBlank() || name.length > 256 ||
             _searchState.value == UiState.Loading || _acquireState.value == UiState.Loading
@@ -61,7 +63,7 @@ class MediaryScoutViewModel @Inject constructor(
         _searchState.value = UiState.Loading
         viewModelScope.launch {
             try {
-                _searchState.value = UiState.Success(repository.search(instanceId, name, type))
+                _searchState.value = UiState.Success(repository.search(instanceId, name, type, source))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -80,10 +82,15 @@ class MediaryScoutViewModel @Inject constructor(
         _acquireState.value = UiState.Loading
         viewModelScope.launch {
             try {
-                val result = repository.acquire(instanceId, MediaryScoutAcquireRequest(
-                    tmdbId = candidate.tmdbId, type = candidate.type,
-                    season = season.takeIf { candidate.type == "tv" }
-                ))
+                val request = if (candidate.anilistId != null) {
+                    MediaryScoutAcquireRequest(anilistId = candidate.anilistId, reserve = candidate.reserve)
+                } else {
+                    MediaryScoutAcquireRequest(
+                        tmdbId = candidate.tmdbId, type = candidate.type,
+                        season = season.takeIf { candidate.type == "tv" }
+                    )
+                }
+                val result = repository.acquire(instanceId, request)
                 _acquireState.value = UiState.Success(result)
                 if (result.status in setOf("requested", "reserved", "already_tracked")) refresh()
             } catch (error: CancellationException) {
@@ -94,10 +101,29 @@ class MediaryScoutViewModel @Inject constructor(
         }
     }
 
-    fun resetAcquire() {
-        if (_acquireState.value == UiState.Loading || _searchState.value == UiState.Loading) return
-        _searchState.value = UiState.Idle
-        _acquireState.value = UiState.Idle
+    fun clearAcquisition() {
+        if (_acquireState.value != UiState.Loading) _acquireState.value = UiState.Idle
+    }
+
+    fun runPatrol() {
+        runRequest(_patrolState) {
+            repository.runPatrol(instanceId)
+            refresh()
+        }
+    }
+
+    private fun <T> runRequest(state: MutableStateFlow<UiState<T>>, request: suspend () -> T) {
+        if (state.value == UiState.Loading) return
+        state.value = UiState.Loading
+        viewModelScope.launch {
+            try {
+                state.value = UiState.Success(request())
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                state.value = UiState.Error(ErrorHandler.getMessage(context, error))
+            }
+        }
     }
 
     fun refresh() {

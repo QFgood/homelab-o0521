@@ -31,8 +31,13 @@ interface MediaryScoutApi {
     suspend fun search(
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("query") query: String,
-        @Query("type") type: String?
+        @Query("type") type: String?,
+        @Query("source") source: String? = null
     ): MediaryScoutSearchResult
+
+    @Headers("Accept: application/json", "$NO_FALLBACK_REPLAY_HEADER: true")
+    @POST("api/agent/patrol")
+    suspend fun runPatrol(@Header("X-Homelab-Instance-Id") instanceId: String)
 
     @Headers("Accept: application/json", "$NO_FALLBACK_REPLAY_HEADER: true")
     @POST("api/agent/acquire")
@@ -44,9 +49,11 @@ interface MediaryScoutApi {
 
 @Serializable
 data class MediaryScoutAcquireRequest(
-    val tmdbId: Long,
-    val type: String,
-    val season: Int? = null
+    val tmdbId: Long? = null,
+    val type: String? = null,
+    val season: Int? = null,
+    val anilistId: Long? = null,
+    val reserve: Boolean = false
 )
 
 @Serializable
@@ -56,18 +63,29 @@ data class MediaryScoutAcquireResult(
 )
 
 @Serializable
-data class MediaryScoutSearchResult(val items: List<MediaryScoutCandidate>)
+data class MediaryScoutSearchResult(
+    val items: List<MediaryScoutCandidate>,
+    val source: String = "tmdb"
+)
 
 @Serializable
 data class MediaryScoutCandidate(
-    val tmdbId: Long,
+    val tmdbId: Long? = null,
     val title: String,
     val year: Int? = null,
     val type: String,
     val originalTitle: String = "",
     val overview: String = "",
-    val seasonNumbers: List<Int> = emptyList()
-)
+    val seasonNumbers: List<Int> = emptyList(),
+    val posterPath: String? = null,
+    val anilistId: Long? = null,
+    val posterUrl: String? = null,
+    val episodeCount: Int? = null,
+    val reserve: Boolean = false
+) {
+    val selectionKey: String
+        get() = anilistId?.let { "anilist:$it" } ?: "tmdb:$type:$tmdbId"
+}
 
 @Serializable
 data class MediaryScoutLibrary(val items: List<MediaryScoutEntry>)
