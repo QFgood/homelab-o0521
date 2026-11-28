@@ -1,5 +1,5 @@
 {
-  "latest": "1.6.10",
+  "latest": "1.6.11",
   "android_url": "https://raw.githubusercontent.com/QFgood/homelab-o0521/homelab-apks/Homelab.apk",
-  "changelog": "应用内更新改用 GitHub 仓库的安装包分支。巡影原生面板支持 TMDB 和 AniList。"
+  "changelog": "巡影搜索切换 TMDB 和 AniList 时自动重搜当前关键词。"
 }
