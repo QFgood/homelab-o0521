@@ -1970,7 +1970,7 @@
 
     <!-- Mediary Scout -->
     <string name="service_mediary_scout">Mediary Scout</string>
-    <string name="login_hint_mediary_scout">Introduce la URL de la instancia y el token de la API de agente. Para Docker, usa MEDIA_TRACK_AGENT_TOKEN. En la aplicación de escritorio, el token está en ~/.mediary/agent.json.</string>
+    <string name="login_hint_mediary_scout">En tu red local, introduce la IP y el puerto. Para servidores remotos o antiguos, introduce el token de agente en las opciones avanzadas.</string>
     <string name="mediary_scout_token">Token de la API de agente</string>
     <string name="mediary_scout_api_not_found">La API de agente de Mediary Scout no está disponible. Comprueba la URL de la instancia y habilita el token de la API de agente.</string>
     <string name="mediary_scout_library">Biblioteca</string>

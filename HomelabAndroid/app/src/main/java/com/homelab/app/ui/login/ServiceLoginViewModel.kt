@@ -39,6 +39,7 @@ import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ErrorHandler
 import com.homelab.app.util.ServiceType
 import com.homelab.app.data.security.ServiceUrlNormalizer
+import com.homelab.app.data.security.isMediaryLanAddress
 import com.homelab.app.data.security.UrlSecurityValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -127,7 +128,12 @@ class ServiceLoginViewModel @Inject constructor(
             val existing = _existingInstance.value
             val instanceId = existing?.id ?: UUID.randomUUID().toString()
             val normalizedLabel = label.trim().ifBlank { serviceType.displayName }
-            val cleanUrl = cleanUrl(url, serviceType, allowHttp)
+            val localMediaryAddress = serviceType == ServiceType.MEDIARY_SCOUT && isMediaryLanAddress(url)
+            val autoLanHttp = localMediaryAddress && "://" !in url
+            val effectiveAllowHttp = allowHttp || autoLanHttp ||
+                (localMediaryAddress && url.trim().startsWith("http://", ignoreCase = true))
+            val normalizedInput = if (autoLanHttp) "http://${url.trim()}" else url
+            val cleanUrl = cleanUrl(normalizedInput, serviceType, effectiveAllowHttp)
             val cleanFallbackUrl = cleanOptionalUrl(fallbackUrl, serviceType, allowHttp)
             val trimmedUsername = username.trim()
             val trimmedPassword = password.trim()
@@ -150,7 +156,7 @@ class ServiceLoginViewModel @Inject constructor(
             }
 
             try {
-                UrlSecurityValidator.validateUrl(cleanUrl, allowHttp = allowHttp)
+                UrlSecurityValidator.validateUrl(cleanUrl, allowHttp = effectiveAllowHttp)
                 if (cleanFallbackUrl != null) {
                     UrlSecurityValidator.validateUrl(cleanFallbackUrl, allowHttp = allowHttp)
                 }
@@ -450,7 +456,7 @@ class ServiceLoginViewModel @Inject constructor(
                             )
                         }
                         ServiceType.MEDIARY_SCOUT -> {
-                            require(trimmedApiKey.isNotBlank()) {
+                            require(localMediaryAddress || trimmedApiKey.isNotBlank()) {
                                 context.getString(R.string.login_error_api_key_required)
                             }
                             require(trimmedApiKey.all { it in '!'..'~' }) {
@@ -461,9 +467,9 @@ class ServiceLoginViewModel @Inject constructor(
                                 type = serviceType,
                                 label = normalizedLabel,
                                 url = cleanUrl,
-                                apiKey = trimmedApiKey,
+                                apiKey = trimmedApiKey.ifBlank { null },
                                 fallbackUrl = cleanFallbackUrl,
-                                allowHttp = allowHttp,
+                                allowHttp = effectiveAllowHttp,
                                 customCertFingerprint = trimmedFingerprint.ifBlank { null }
                             ).also { mediaryScoutRepository.authenticate(it) }
                         }

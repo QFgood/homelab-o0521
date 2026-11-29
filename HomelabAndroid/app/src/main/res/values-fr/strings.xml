@@ -1970,7 +1970,7 @@
 
     <!-- Mediary Scout -->
     <string name="service_mediary_scout">Mediary Scout</string>
-    <string name="login_hint_mediary_scout">Saisissez l’URL de l’instance et le jeton de l’API Agent. Pour Docker, utilisez MEDIA_TRACK_AGENT_TOKEN. Dans l’application de bureau, le jeton se trouve dans ~/.mediary/agent.json.</string>
+    <string name="login_hint_mediary_scout">Sur le réseau local, saisissez l’adresse IP et le port. Pour un accès distant ou un ancien serveur, indiquez le jeton Agent dans les options avancées.</string>
     <string name="mediary_scout_token">Jeton de l’API Agent</string>
     <string name="mediary_scout_api_not_found">L’API Agent de Mediary Scout est indisponible. Vérifiez l’URL de l’instance et activez le jeton de l’API Agent.</string>
     <string name="mediary_scout_library">Bibliothèque</string>
