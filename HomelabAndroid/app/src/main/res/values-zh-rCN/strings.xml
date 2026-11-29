@@ -1997,13 +1997,9 @@
     <string name="github_update_current">已是最新版本。</string>
     <string name="github_update_no_release">GitHub 当前没有可用的同渠道发布包。</string>
     <string name="github_update_found">发现新版本 %1$s。</string>
-    <string name="github_update_download">下载 APK</string>
-    <string name="github_update_downloading">正在下载并校验 APK…</string>
-    <string name="github_update_install">安装更新</string>
-    <string name="github_update_install_hint">如果 Android 要求授予安装权限，请授权后再次点按「安装更新」。</string>
+    <string name="github_update_download">在浏览器中下载</string>
     <string name="github_update_error">无法检查或下载更新，请重试。</string>
-    <string name="github_update_install_error">Android 无法打开 APK 安装程序。</string>
-    <string name="github_update_incompatible">此 APK 的包名、签名或版本与当前安装不兼容。</string>
+    <string name="github_update_browser_error">无法打开浏览器。</string>
     <string name="docker_push_title">Docker 消息推送</string>
     <string name="docker_push_connection_channel">Docker 订阅状态</string>
     <string name="docker_push_service_running">正在保持 ntfy 订阅运行</string>
