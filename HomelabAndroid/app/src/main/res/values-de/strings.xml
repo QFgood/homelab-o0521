@@ -1994,13 +1994,9 @@
     <string name="github_update_current">Du hast die neueste Version.</string>
     <string name="github_update_no_release">Auf GitHub ist keine kompatible APK veröffentlicht.</string>
     <string name="github_update_found">Update %1$s ist verfügbar.</string>
-    <string name="github_update_download">APK herunterladen</string>
-    <string name="github_update_downloading">APK wird heruntergeladen und geprüft…</string>
-    <string name="github_update_install">Update installieren</string>
-    <string name="github_update_install_hint">Falls Android nach einer Berechtigung fragt, erteile sie und tippe erneut auf Update installieren.</string>
+    <string name="github_update_download">Im Browser herunterladen</string>
     <string name="github_update_error">Das Update konnte nicht gesucht oder geladen werden. Versuche es erneut.</string>
-    <string name="github_update_install_error">Android konnte das APK-Installationsprogramm nicht öffnen.</string>
-    <string name="github_update_incompatible">Paketname, Signatur oder Version der APK ist nicht kompatibel.</string>
+    <string name="github_update_browser_error">Der Browser konnte nicht geöffnet werden.</string>
     <string name="docker_push_title">Docker-Benachrichtigungen</string>
     <string name="docker_push_connection_channel">Docker-Abonnementstatus</string>
     <string name="docker_push_service_running">ntfy-Abonnement bleibt aktiv</string>

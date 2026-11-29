@@ -1,5 +1,5 @@
 {
-  "latest": "1.6.12",
+  "latest": "1.6.13",
   "android_url": "https://raw.githubusercontent.com/QFgood/homelab-o0521/homelab-apks/Homelab.apk",
-  "changelog": "巡影支持局域网 IP 和端口直连绑定。"
+  "changelog": "检查到更新后使用系统浏览器下载 GitHub APK。"
 }
