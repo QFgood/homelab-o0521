@@ -1970,7 +1970,7 @@
 
     <!-- Mediary Scout -->
     <string name="service_mediary_scout">巡影</string>
-    <string name="login_hint_mediary_scout">输入巡影实例地址和 Agent API 令牌。Docker 部署使用 MEDIA_TRACK_AGENT_TOKEN，桌面版令牌位于 ~/.mediary/agent.json。</string>
+    <string name="login_hint_mediary_scout">在家里的局域网直接输入巡影 IP 和端口。远程访问或旧版服务端请在「高级」中填写 Agent API 令牌。</string>
     <string name="mediary_scout_token">Agent API 令牌</string>
     <string name="mediary_scout_api_not_found">巡影 Agent API 不可用。请检查实例地址，并确认已启用 Agent API 令牌。</string>
     <string name="mediary_scout_library">追踪库</string>

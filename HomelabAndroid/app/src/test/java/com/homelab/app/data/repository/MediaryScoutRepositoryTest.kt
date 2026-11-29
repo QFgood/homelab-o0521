@@ -5,6 +5,7 @@ import com.homelab.app.data.remote.NO_FALLBACK_REPLAY_HEADER
 import com.homelab.app.data.remote.api.MediaryScoutApi
 import com.homelab.app.data.remote.api.MediaryScoutAcquireRequest
 import com.homelab.app.data.security.ServiceUrlNormalizer
+import com.homelab.app.data.security.isMediaryLanAddress
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.util.ServiceType
 import io.mockk.every
@@ -71,6 +72,27 @@ class MediaryScoutRepositoryTest {
         }
 
         repository.authenticate(instance)
+    }
+
+    @Test
+    fun `LAN binding can authenticate without a bearer token`() = runTest {
+        val lanInstance = instance.copy(url = "http://192.168.9.202:3004", apiKey = null, allowHttp = true)
+        val repository = repository { request ->
+            assertEquals("http://192.168.9.202:3004/api/agent/library", request.url.toString())
+            assertEquals(null, request.header("Authorization"))
+            200 to """{"items":[]}"""
+        }
+        repository.authenticate(lanInstance)
+    }
+
+    @Test
+    fun `only a bare private IPv4 authority may use the LAN shortcut`() {
+        for (url in listOf("192.168.9.202:3004", "http://10.0.0.2:3004", "https://172.31.0.1:3004/")) {
+            assertEquals(url, true, isMediaryLanAddress(url))
+        }
+        for (url in listOf("172.32.0.1:3004", "example.test:3004", "192.168.9.202:3004/app", "https://name@192.168.9.202/")) {
+            assertEquals(url, false, isMediaryLanAddress(url))
+        }
     }
 
     @Test
@@ -214,7 +236,7 @@ class MediaryScoutRepositoryTest {
             .addConverterFactory(json.asConverterFactory(jsonType))
             .build()
         val tlsClientSelector = mockk<TlsClientSelector>()
-        every { tlsClientSelector.clientForInstance(instance) } returns client
+        every { tlsClientSelector.clientForInstance(any()) } returns client
 
         return MediaryScoutRepository(retrofit.create(MediaryScoutApi::class.java), retrofit, tlsClientSelector)
     }

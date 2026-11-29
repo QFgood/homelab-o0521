@@ -163,7 +163,9 @@ fun ServiceLoginScreen(
     }
 
     val isEditing = existingInstance != null
-    val urlOnlyLogin = false
+    val isMediaryScout = serviceType == ServiceType.MEDIARY_SCOUT
+    var showMediaryAdvanced by remember { mutableStateOf(false) }
+    val urlOnlyLogin = isMediaryScout && !showMediaryAdvanced
     val submitLabel = if (isEditing) stringResource(R.string.login_save_instance) else stringResource(R.string.login_button)
 
     Scaffold(
@@ -424,24 +426,27 @@ fun ServiceLoginScreen(
                 )
             }
 
-            OutlinedTextField(
-                value = label,
-                onValueChange = { label = it },
-                label = { Text(stringResource(R.string.login_label)) },
-                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = stringResource(R.string.login_label)) },
-                singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                shape = RoundedCornerShape(14.dp)
-            )
+            if (!urlOnlyLogin) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.login_label)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = stringResource(R.string.login_label)) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+            }
 
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
                 label = { Text(stringResource(R.string.login_instance_url)) },
-                placeholder = { Text(stringResource(R.string.login_url_hint)) },
+                placeholder = { Text(if (isMediaryScout) "192.168.1.100:3000" else stringResource(R.string.login_url_hint)) },
                 leadingIcon = { Icon(Icons.Default.Language, contentDescription = stringResource(R.string.login_instance_url)) },
                 singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
@@ -451,149 +456,158 @@ fun ServiceLoginScreen(
                 shape = RoundedCornerShape(14.dp)
             )
 
-            OutlinedTextField(
-                value = fallbackUrl,
-                onValueChange = { fallbackUrl = it },
-                label = { Text(stringResource(R.string.login_fallback_url)) },
-                leadingIcon = { Icon(Icons.Default.Language, contentDescription = stringResource(R.string.login_fallback_url)) },
-                singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                shape = RoundedCornerShape(14.dp)
-            )
-
-            Surface(
-                color = if (allowSelfSigned) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp)
-            ) {
-                androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (allowSelfSigned) {
-                                stringResource(R.string.login_allow_self_signed)
-                            } else {
-                                stringResource(R.string.login_require_valid_tls)
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = if (allowSelfSigned) {
-                                stringResource(R.string.login_tls_permissive)
-                            } else {
-                                stringResource(R.string.login_tls_strict)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    Switch(
-                        checked = allowSelfSigned,
-                        onCheckedChange = { allowSelfSigned = it }
-                    )
+            if (isMediaryScout) {
+                TextButton(onClick = { showMediaryAdvanced = !showMediaryAdvanced }) {
+                    Text(stringResource(R.string.healthchecks_advanced))
                 }
             }
 
-            Surface(
-                color = if (allowHttp) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp)
-            ) {
-                androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            if (!urlOnlyLogin) {
+                OutlinedTextField(
+                    value = fallbackUrl,
+                    onValueChange = { fallbackUrl = it },
+                    label = { Text(stringResource(R.string.login_fallback_url)) },
+                    leadingIcon = { Icon(Icons.Default.Language, contentDescription = stringResource(R.string.login_fallback_url)) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+                Surface(
+                    color = if (allowSelfSigned) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
                 ) {
-                    Icon(
-                        Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = if (allowHttp) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.login_allow_http),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (allowHttp) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        Text(
-                            text = if (allowHttp) "Cleartext HTTP enabled (insecure)" else "HTTPS enforced (recommended)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (allowHttp) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (allowSelfSigned) {
+                                    stringResource(R.string.login_allow_self_signed)
+                                } else {
+                                    stringResource(R.string.login_require_valid_tls)
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = if (allowSelfSigned) {
+                                    stringResource(R.string.login_tls_permissive)
+                                } else {
+                                    stringResource(R.string.login_tls_strict)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (allowSelfSigned) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        Switch(
+                            checked = allowSelfSigned,
+                            onCheckedChange = { allowSelfSigned = it }
                         )
                     }
-                    Switch(
-                        checked = allowHttp,
-                        onCheckedChange = { checked ->
-                            if (checked) {
-                                showHttpWarningDialog = true
-                            } else {
-                                allowHttp = false
+                }
+
+                Surface(
+                    color = if (allowHttp) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
+                ) {
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = if (allowHttp) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.login_allow_http),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (allowHttp) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = if (allowHttp) "Cleartext HTTP enabled (insecure)" else "HTTPS enforced (recommended)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (allowHttp) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = allowHttp,
+                            onCheckedChange = { checked ->
+                                if (checked) {
+                                    showHttpWarningDialog = true
+                                } else {
+                                    allowHttp = false
+                                }
+                            }
+                        )
+                    }
+                }
+
+                if (showHttpWarningDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showHttpWarningDialog = false },
+                        icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                        title = { Text(stringResource(R.string.login_allow_http_warning_title)) },
+                        text = { Text(stringResource(R.string.login_allow_http_warning_message)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                allowHttp = true
+                                showHttpWarningDialog = false
+                            }) {
+                                Text(stringResource(R.string.confirm))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                showHttpWarningDialog = false
+                            }) {
+                                Text(stringResource(R.string.cancel))
                             }
                         }
                     )
                 }
-            }
 
-            if (showHttpWarningDialog) {
-                AlertDialog(
-                    onDismissRequest = { showHttpWarningDialog = false },
-                    icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                    title = { Text(stringResource(R.string.login_allow_http_warning_title)) },
-                    text = { Text(stringResource(R.string.login_allow_http_warning_message)) },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            allowHttp = true
-                            showHttpWarningDialog = false
-                        }) {
-                            Text(stringResource(R.string.confirm))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = {
-                            showHttpWarningDialog = false
-                        }) {
-                            Text(stringResource(R.string.cancel))
-                        }
-                    }
+                OutlinedTextField(
+                    value = customCertFingerprint,
+                    onValueChange = { customCertFingerprint = it },
+                    label = { Text(stringResource(R.string.login_cert_fingerprint)) },
+                    placeholder = { Text(stringResource(R.string.login_cert_fingerprint_hint)) },
+                    leadingIcon = { Icon(Icons.Default.Key, contentDescription = stringResource(R.string.login_cert_fingerprint)) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    shape = RoundedCornerShape(14.dp)
                 )
-            }
 
-            OutlinedTextField(
-                value = customCertFingerprint,
-                onValueChange = { customCertFingerprint = it },
-                label = { Text(stringResource(R.string.login_cert_fingerprint)) },
-                placeholder = { Text(stringResource(R.string.login_cert_fingerprint_hint)) },
-                leadingIcon = { Icon(Icons.Default.Key, contentDescription = stringResource(R.string.login_cert_fingerprint)) },
-                singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                shape = RoundedCornerShape(14.dp)
-            )
+            }
 
             if (
                 serviceType == ServiceType.PORTAINER ||
                 serviceType == ServiceType.HEALTHCHECKS ||
                 serviceType == ServiceType.LINUX_UPDATE ||
                 serviceType == ServiceType.DOCKMON ||
-                serviceType == ServiceType.MEDIARY_SCOUT ||
+                (isMediaryScout && !urlOnlyLogin) ||
                 serviceType == ServiceType.KOMODO ||
                 serviceType == ServiceType.UNIFI_NETWORK ||
                 serviceType == ServiceType.JELLYSTAT ||

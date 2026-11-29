@@ -33,7 +33,7 @@ class MediaryScoutRepository @Inject constructor(
     private val tlsClientSelector: TlsClientSelector
 ) {
     suspend fun authenticate(instance: ServiceInstance) {
-        val token = requireNotNull(instance.apiKey)
+        val authorization = instance.apiKey?.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
         val loginApi = retrofit.newBuilder()
             .client(tlsClientSelector.clientForInstance(instance))
             .build()
@@ -45,7 +45,7 @@ class MediaryScoutRepository @Inject constructor(
                 checkAgentApi {
                     loginApi.getLibrary(
                         url = "${baseUrl.trimEnd('/')}/api/agent/library",
-                        authorization = "Bearer $token"
+                        authorization = authorization
                     )
                 }
                 return
